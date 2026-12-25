@@ -2,12 +2,12 @@
 Weight analysis script: per-channel distributions and histograms for model weights.
 
 Usage:
-    python check_per_channel.py --model resnet18 --source torchvision
-    python check_per_channel.py --model mobileone_s0 --source timm
-    python check_per_channel.py --model microsoft/resnet-18 --source huggingface
-    python check_per_channel.py --model resnet18 --tasks 1        # per-channel only
-    python check_per_channel.py --model resnet18 --tasks 2        # histogram only
-    python check_per_channel.py --model resnet18 --tasks 1 2      # both (default)
+    python weight_analyzer.py --model resnet18 --source torchvision
+    python weight_analyzer.py --model mobileone_s0 --source timm
+    python weight_analyzer.py --model microsoft/resnet-18 --source huggingface
+    python weight_analyzer.py --model resnet18 --tasks 1        # per-channel only
+    python weight_analyzer.py --model resnet18 --tasks 2        # histogram only
+    python weight_analyzer.py --model resnet18 --tasks 1 2      # both (default)
 """
 
 import argparse
@@ -73,18 +73,10 @@ TASK_REGISTRY = {
 
 def load_model_torchvision(model_name: str) -> nn.Module:
     import torchvision.models as tvm
-    if not hasattr(tvm, model_name):
+    if model_name not in tvm.list_models():
         raise ValueError(f"torchvision.models has no model '{model_name}'")
-    weights_enum = None
-    try:
-        # torchvision >= 0.13 uses Weights API
-        weights_api = getattr(tvm, f"{model_name.capitalize()}_Weights", None)
-        if weights_api is not None:
-            weights_enum = weights_api.DEFAULT
-    except Exception:
-        pass
-    model = getattr(tvm, model_name)(weights=weights_enum) if weights_enum else getattr(tvm, model_name)(pretrained=True)
-    return model
+    # "DEFAULT" is the best available checkpoint of each model
+    return tvm.get_model(model_name, weights="DEFAULT")
 
 
 def load_model_huggingface(model_name: str) -> nn.Module:
